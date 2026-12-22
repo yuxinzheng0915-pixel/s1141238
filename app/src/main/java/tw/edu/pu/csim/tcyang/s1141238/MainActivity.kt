@@ -94,68 +94,71 @@ fun ExamScreen(modifier: Modifier = Modifier) {
     }
     var selectedAnimal by remember { mutableStateOf<AnimalItem?>(null) }
 
+    // 第四題：按清除後顯示的提示文字
+    var hintText by remember { mutableStateOf("") }
+
     // 深紫色按鈕顏色設定
     val buttonColor = Color(0xFF5D4A80)
-
-    val promptText = selectedAnimal?.let {
-        "請畫出 ${it.chineseName} (${it.id})"
-    } ?: "請在畫布塗鴉，再按「辨識」"
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(12.dp)
     ) {
-        // 1. 頂部列：標題、按鈕與動態提示文字
+        // 1. 頂部列：左側標題與提示、右側按鈕與清除後提示文字
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "動物塗鴉 (鄭宇芯)",
-                fontSize = 18.sp,
-                color = Color.Black,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = { /* 辨識邏輯 */ },
-                    colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Text("辨識", fontSize = 14.sp, color = Color.White)
-                }
-
-                Button(
-                    onClick = {
-                        lines.clear()
-                        currentLine.clear()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Text("清除", fontSize = 14.sp, color = Color.White)
-                }
-
+            Column(modifier = Modifier.padding(end = 8.dp)) {
                 Text(
-                    text = promptText,
-                    fontSize = 13.sp,
+                    text = "動物塗鴉 (鄭宇芯)",
+                    fontSize = 18.sp,
+                    color = Color.Black
+                )
+                Text(
+                    text = selectedAnimal?.let { "請畫出 ${it.chineseName} (${it.id})" }
+                        ?: "請先點選左側動物",
+                    fontSize = 15.sp,
+                    color = Color.Black
+                )
+            }
+
+            Button(
+                onClick = { /* 第五題辨識邏輯 */ },
+                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                modifier = Modifier.height(38.dp)
+            ) {
+                Text("辨識", fontSize = 14.sp, color = Color.White)
+            }
+
+            Button(
+                onClick = {
+                    lines.clear()
+                    currentLine.clear()
+                    hintText = "請在畫布塗鴉，再按「辨識」"
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                modifier = Modifier.height(38.dp)
+            ) {
+                Text("清除", fontSize = 14.sp, color = Color.White)
+            }
+
+            if (hintText.isNotEmpty()) {
+                Text(
+                    text = hintText,
+                    fontSize = 14.sp,
                     color = Color.DarkGray
                 )
             }
         }
-
         // 2. 主內容區：左側動物捲動清單 + 右側畫布
         Row(
             modifier = Modifier
@@ -169,13 +172,6 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                     .weight(0.3f)
                     .fillMaxHeight()
             ) {
-                Text(
-                    text = "上下捲動，點選動物",
-                    fontSize = 13.sp,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -210,6 +206,7 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
+
             // 右側：畫布區 (Canvas)
             Box(
                 modifier = Modifier
@@ -220,6 +217,7 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { offset ->
+                                hintText = ""
                                 currentLine.add(offset)
                             },
                             onDrag = { change, _ ->
@@ -261,8 +259,6 @@ fun ExamScreen(modifier: Modifier = Modifier) {
         }
     }
 }
-
-
 
 
 
