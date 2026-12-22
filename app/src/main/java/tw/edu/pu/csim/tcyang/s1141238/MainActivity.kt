@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -71,22 +73,40 @@ data class Line(
     val color: Color = Color.Black,
     val strokeWidth: Float = 8f
 )
+// 第三題：動物資料結構
+data class AnimalItem(
+    val id: String,
+    val chineseName: String,
+    val resId: Int
+)
 @Composable
 fun ExamScreen(modifier: Modifier = Modifier) {
     // 塗鴉狀態管理
     var lines = remember { mutableStateListOf<Line>() }
     var currentLine = remember { mutableStateListOf<Offset>() }
-    // 被選中的動物（點選左側動物時可用）
-    var selectedAnimal by remember { mutableStateOf("") }
+    // 第三題：動物清單與目前點選的動物
+    val animals = remember {
+        listOf(
+            AnimalItem("fish", "幸福魚", R.drawable.fish),
+            AnimalItem("sheep", "喜樂羊", R.drawable.sheep),
+            AnimalItem("dove", "平安鴿", R.drawable.dove)
+        )
+    }
+    var selectedAnimal by remember { mutableStateOf<AnimalItem?>(null) }
 
-    // 深紫色按鈕顏色設定 (對應圖中 辨識、清除 按鈕)
+    // 深紫色按鈕顏色設定
     val buttonColor = Color(0xFF5D4A80)
+
+    val promptText = selectedAnimal?.let {
+        "請畫出 ${it.chineseName} (${it.id})"
+    } ?: "請在畫布塗鴉，再按「辨識」"
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(12.dp)
     ) {
-        // 1. 頂部列：標題與功能按鈕
+        // 1. 頂部列：標題、按鈕與動態提示文字
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,7 +114,6 @@ fun ExamScreen(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // 左側標題
             Text(
                 text = "動物塗鴉 (鄭宇芯)",
                 fontSize = 18.sp,
@@ -102,7 +121,6 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(end = 8.dp)
             )
 
-            // 按鈕與提示區
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -131,21 +149,21 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                 }
 
                 Text(
-                    text = "請在畫布塗鴉，再按「辨識」",
+                    text = promptText,
                     fontSize = 13.sp,
                     color = Color.DarkGray
                 )
             }
         }
 
-        // 2. 主內容區：左側動物捲動清單 + 右側畫布 (Row)
+        // 2. 主內容區：左側動物捲動清單 + 右側畫布
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f), // 填滿剩餘高度
+                .weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 左側：上下捲動，點選動物 (約佔 25% ~ 30% 寬度)
+            // 左側：上下捲動，點選動物
             Column(
                 modifier = Modifier
                     .weight(0.3f)
@@ -158,54 +176,53 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
 
-                // 動物清單 (LazyColumn)
-                val animalList = listOf(
-                    Pair("fish", R.drawable.fish),
-                    Pair("sheep", R.drawable.sheep),
-                    Pair("dove", R.drawable.dove)
-                )
-
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ){
-                    items(animalList) { (name, resId) ->
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp)
+                ) {
+                    items(animals, key = { it.id }) { animal ->
+                        val isSelected = selectedAnimal?.id == animal.id
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(1f) // 正方形
+                                .aspectRatio(1f)
+                                .clip(CircleShape)
                                 .border(
-                                    width = if (selectedAnimal == name) 3.dp else 1.dp,
-                                    color = if (selectedAnimal == name) Color.Blue else Color.LightGray,
-                                    shape = RoundedCornerShape(8.dp)
+                                    width = if (isSelected) 3.dp else 1.dp,
+                                    color = if (isSelected) Color.Blue else Color.LightGray,
+                                    shape = CircleShape
                                 )
-                                .clickable { selectedAnimal = name }
+                                .clickable {
+                                    selectedAnimal = animal
+                                }
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
-                                painter = painterResource(id = resId),
-                                contentDescription = name,
-                                modifier = Modifier.fillMaxSize()
+                                painter = painterResource(id = animal.resId),
+                                contentDescription = animal.chineseName,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
                             )
                         }
                     }
                 }
             }
-
-            // 右側：畫布區 (Canvas，佔約 70% 寬度)
+            // 右側：畫布區 (Canvas)
             Box(
                 modifier = Modifier
                     .weight(0.7f)
                     .fillMaxHeight()
-                    .border(width = 2.dp, color = Color.Blue) // 藍色邊框 Canvas
+                    .border(width = 2.dp, color = Color.Blue)
                     .background(Color.White)
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { offset ->
                                 currentLine.add(offset)
                             },
-                            onDrag = { change, dragAmount ->
+                            onDrag = { change, _ ->
                                 change.consume()
                                 currentLine.add(change.position)
                             },
@@ -217,9 +234,8 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                             }
                         )
                     }
-            ){
+            ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    // 繪製已完成的所有線條
                     lines.forEach { line ->
                         for (i in 0 until line.points.size - 1) {
                             drawLine(
@@ -231,7 +247,6 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                             )
                         }
                     }
-                    // 繪製當前正在畫的線條
                     for (i in 0 until currentLine.size - 1) {
                         drawLine(
                             color = Color.Black,
@@ -246,3 +261,8 @@ fun ExamScreen(modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+
+
+
